@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hunger Food — Super Admin</title>
+  <style>
+    :root {
+      --primary: #007bff;
+      --primary-700: #0063cc;
+      --primary-600: #0b74ff;
+      --bg: #f6f9ff;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    .hidden { display: none !important; }
+
+    /* Auth */
+    .auth-wrap {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: linear-gradient(170deg, #e8f1ff 0%, #ffffff 100%);
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 28px;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 18px;
+    }
+    .brand .logo {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary) 0%, #5ab0ff 100%);
+      display: grid; place-items: center; color: #fff; font-weight: 800;
+    }
+    .brand h1 { font-size: 20px; margin: 0; }
+    .muted { color: var(--muted); font-size: 14px; }
+
+    .field { margin-top: 14px; }
+    .field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    .input {
+      width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid #e5e7eb; background: #fff;
+      outline: none; transition: border 0.2s, box-shadow 0.2s;
+    }
+    .input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(0, 123, 255, 0.12); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      border: none; border-radius: 12px; padding: 12px 16px; font-weight: 600; cursor: pointer;
+      transition: transform 0.05s ease, filter 0.2s ease; user-select: none;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary { color: #fff; background: linear-gradient(135deg, var(--primary) 0%, #4ea6ff 100%); }
+    .btn-primary:hover { filter: brightness(1.05); }
+    .btn-outline { background: #fff; color: var(--primary); border: 1px solid #dbeafe; }
+    .btn-danger { background: #fee2e2; color: #b91c1c; }
+    .btn-success { background: #dcfce7; color: #166534; }
+    .btn-warning { background: #fff7ed; color: #92400e; }
+
+    .spinner {
+      width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.7); border-top-color: #fff; border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error { color: var(--danger); font-size: 13px; margin-top: 8px; min-height: 16px; }
+
+    /* App Layout */
+    .app {
+      display: grid; grid-template-columns: 260px 1fr; min-height: 100vh;
+    }
+    .sidebar {
+      position: sticky; top: 0; height: 100vh; background: #ffffff; border-right: 1px solid #eef2ff;
+      padding: 20px 16px; box-shadow: var(--shadow);
+    }
+    .sidebar .brand { margin: 6px 8px 18px; }
+    .menu { display: grid; gap: 6px; }
+    .menu button {
+      text-align: left; width: 100%; background: transparent; border: none; padding: 10px 12px; border-radius: 10px; cursor: pointer;
+      color: #0f172a; display: flex; align-items: center; gap: 10px; font-weight: 600;
+    }
+    .menu button:hover, .menu button.active { background: #eff6ff; color: var(--primary); }
+
+    .main {
+      min-width: 0; /* fix overflow */
+      padding: 18px; display: grid; grid-template-rows: auto 1fr;
+    }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px;
+    }
+    .search {
+      display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 10px 12px; min-width: 220px;
+    }
+
+    .grid { display: grid; gap: 14px; }
+    .grid.cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .card {
+      background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px;
+    }
+    .card h3 { margin: 0 0 6px; font-size: 15px; color: var(--muted); font-weight: 600; }
+    .card .num { font-size: 26px; font-weight: 800; }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    .table { width: 100%; border-collapse: collapse; }
+    .table th, .table td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #eef2ff; }
+    .table th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+
+    .row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .row > * { flex: 1; min-width: 200px; }
+
+    .pill { font-size: 12px; padding: 4px 8px; border-radius: 999px; }
+    .pill.success { background: #e6f9f0; color: #0f766e; }
+    .pill.danger { background: #fee2e2; color: #991b1b; }
+    .pill.warning { background: #fff7ed; color: #92400e; }
+
+    .toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 10px; flex-wrap: wrap; }
+
+    .toast {
+      position: fixed; right: 16px; bottom: 16px; background: #111827; color: #fff; padding: 12px 14px; border-radius: 10px; box-shadow: var(--shadow);
+      opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .2s, transform .2s;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .overlay {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.35); display: grid; place-items: center; z-index: 40;
+    }
+    .loader {
+      width: 64px; height: 64px; border: 6px solid rgba(255,255,255,.6); border-top-color: #fff; border-radius: 50%; animation: spin 0.9s linear infinite;
+    }
+
+    .kbd { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; padding: 2px 6px; border-radius: 6px; background: #f1f5f9; border: 1px solid #e2e8f0; }
+
+    @media (max-width: 1000px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { position: fixed; left: 0; top: 0; bottom: 0; transform: translateX(-100%); transition: transform .2s ease; z-index: 30; width: 280px; }
+      .sidebar.show { transform: translateX(0); }
+      .main { padding: 12px; }
+      .grid.cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 560px) {
+      .grid.cards { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Auth View -->
+  <div id="authView" class="auth-wrap">
+    <div class="auth-card">
+      <div class="brand">
+        <div class="logo">HF</div>
+        <div>
+          <h1>Hunger Food — Super Admin</h1>
+          <div class="muted">Sign in with your admin credentials</div>
+        </div>
+      </div>
+      <form id="loginForm">
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" type="email" class="input" placeholder="admin@example.com" required />
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" type="password" class="input" placeholder="••••••••" minlength="6" required />
+        </div>
+        <div class="row" style="align-items:center; margin-top: 14px;">
+          <button id="loginBtn" class="btn btn-primary" type="submit">
+            <span>Sign In</span>
+            <span id="loginSpinner" class="spinner hidden"></span>
+          </button>
+          <button id="loginDemo" class="btn btn-outline" type="button" title="Fill with sample">
+            Fill sample
+          </button>
+        </div>
+        <div id="loginError" class="error"></div>
+      </form>
+      <div class="muted" style="margin-top:10px; font-size:12px;">
+        Only the email in <span class="kbd">/superadmin/email</span> is allowed to access.
+      </div>
+    </div>
+  </div>
+
+  <!-- App View -->
+  <div id="app" class="app hidden">
+    <aside id="sidebar" class="sidebar">
+      <div class="brand">
+        <div class="logo">HF</div>
+        <h1>Super Admin</h1>
+      </div>
+      <div class="menu">
+        <button data-section="dashboard" class="active">🏠 Dashboard</button>
+        <button data-section="subadmins">🧑‍💼 Sub Admins</button>
+        <button data-section="districts">🗺️ Districts</button>
+        <button data-section="reports">📈 Reports</button>
+        <button data-section="tickets">🎫 Tickets</button>
+        <button data-section="notifications">🔔 Notifications</button>
+        <button data-section="settings">⚙️ Settings</button>
+        <button id="signOutBtn" class="btn btn-outline" style="margin-top:12px;">Sign Out</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <button id="sidebarToggle" class="btn btn-outline">☰</button>
+        <div class="search" style="flex:1; max-width: 540px;">
+          <input id="globalSearch" class="input" placeholder="Search users, orders, tickets..." style="border:none; padding:0;"/>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div id="adminName" class="muted">—</div>
+          <div class="pill warning" title="COD only">COD</div>
+        </div>
+      </div>
+
+      <!-- Sections -->
+      <section id="section-dashboard" class="section active">
+        <div class="grid cards">
+          <div class="card">
+            <h3>Active Users</h3>
+            <div class="num" id="statActiveUsers">0</div>
+            <div class="muted">Customers + Approved Restaurants + Approved Delivery</div>
+          </div>
+          <div class="card">
+            <h3>Total Orders</h3>
+            <div class="num" id="statOrders">0</div>
+            <div class="muted">All time</div>
+          </div>
+          <div class="card">
+            <h3>Revenue (COD)</h3>
+            <div class="num" id="statRevenue">₹0</div>
+            <div class="muted">Delivered orders sum</div>
+          </div>
+          <div class="card">
+            <h3>Online Delivery</h3>
+            <div class="num" id="statOnlineDelivery">0</div>
+            <div class="muted">Available partners</div>
+          </div>
+        </div>
+        <div class="grid" style="margin-top:14px; grid-template-columns: 2fr 1fr;">
+          <div class="card">
+            <div class="toolbar">
+              <strong>Recent Orders</strong>
+              <span class="muted">Live</span>
+            </div>
+            <table class="table" id="recentOrdersTable">
+              <thead>
+                <tr>
+                  <th>Order</th><th>District</th><th>Total</th><th>Status</th><th>When</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="card">
+            <div class="toolbar"><strong>Quick Actions</strong></div>
+            <div class="row">
+              <button class="btn btn-primary" data-section="subadmins">Manage Sub Admins</button>
+              <button class="btn btn-primary" data-section="districts">Manage Districts</button>
+              <button class="btn btn-primary" data-section="reports">View Reports</button>
+              <button class="btn btn-primary" data-section="tickets">View Tickets</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="section-subadmins" class="section">
+        <div class="card">
+          <div class="toolbar">
+            <strong>Sub Admins</strong>
+            <div class="muted">Add, approve, disable</div>
+          </div>
+
+          <form id="addSubAdminForm" class="row" style="margin-bottom:12px;">
+            <input class="input" id="saName" placeholder="Full name" required />
+            <input class="input" id="saEmail" placeholder="Email" type="email" required />
+            <input class="input" id="saDistrict" placeholder="District" required />
+            <button class="btn btn-primary" type="submit">
+              <span>Add</span>
+              <span id="addSaSpinner" class="spinner hidden"></span>
+            </button>
+          </form>
+
+          <table class="table" id="subAdminsTable">
+            <thead>
+              <tr><th>Name</th><th>Email</th><th>District</th><th>Approved</th><th>Assigned</th><th>Actions</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="section-districts" class="section">
+        <div class="grid" style="grid-template-columns: 1fr 2fr;">
+          <div class="card">
+            <div class="toolbar"><strong>Add State & District</strong></div>
+            <form id="addDistrictForm" class="row">
+              <input class="input" id="stateName" placeholder="State" required />
+              <input class="input" id="districtName" placeholder="District" required />
+              <button class="btn btn-primary" type="submit">Add</button>
+            </form>
+          </div>
+          <div class="card">
+            <div class="toolbar"><strong>Manage District Assignments</strong></div>
+            <table class="table" id="districtsTable">
+              <thead><tr><th>State</th><th>District</th><th>Sub Admin</th><th>Assign</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="section-reports" class="section">
+        <div class="card">
+          <div class="toolbar">
+            <strong>Sales by District</strong>
+            <div class="muted">Delivered orders and COD totals</div>
+          </div>
+          <table class="table" id="reportsTable">
+            <thead><tr><th>State</th><th>District</th><th>Orders</th><th>Delivered</th><th>COD Total</th><th>Avg Order</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="section-tickets" class="section">
+        <div class="card">
+          <div class="toolbar">
+            <strong>Escalated Support Tickets</strong>
+            <div class="muted">Monitor and update status</div>
+          </div>
+          <table class="table" id="ticketsTable">
+            <thead><tr><th>Ticket</th><th>Customer</th><th>Status</th><th>Created</th><th>Handled By</th><th>Actions</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="section-notifications" class="section">
+        <div class="card">
+          <div class="toolbar"><strong>Broadcast Notification</strong></div>
+          <form id="notifyForm" class="row" style="margin-bottom:10px;">
+            <input class="input" id="notifyTitle" placeholder="Title" required />
+            <input class="input" id="notifyMessage" placeholder="Message" required />
+            <button class="btn btn-primary" type="submit">
+              <span>Send</span>
+              <span id="notifySpinner" class="spinner hidden"></span>
+            </button>
+          </form>
+          <table class="table" id="notificationsTable">
+            <thead><tr><th>When</th><th>Title</th><th>Message</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="section-settings" class="section">
+        <div class="card">
+          <div class="toolbar"><strong>Profile</strong></div>
+          <div class="row">
+            <div>
+              <div class="muted">Name</div>
+              <div id="profileName" style="font-weight:700">—</div>
+            </div>
+            <div>
+              <div class="muted">Email</div>
+              <div id="profileEmail" style="font-weight:700">—</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="globalOverlay" class="overlay hidden"><div class="loader"></div></div>
+  <div id="toast" class="toast">Done</div>
+
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.appspot.com",
+      messagingSenderId: "YOUR_MSG_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.database();
+
+    // UI helpers
+    const qs = (s, p=document) => p.querySelector(s);
+    const qsa = (s, p=document) => Array.from(p.querySelectorAll(s));
+    const show = (el) => el.classList.remove('hidden');
+    const hide = (el) => el.classList.add('hidden');
+    const overlay = qs('#globalOverlay');
+    function loading(is) { is ? show(overlay) : hide(overlay); }
+    function toast(msg) {
+      const t = qs('#toast');
+      t.textContent = msg; t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 1800);
+    }
+    function fmtCurrency(n) { try { return new Intl.NumberFormat('en-IN', { style:'currency', currency:'INR', maximumFractionDigits:0 }).format(n || 0); } catch(e) { return '₹' + (n||0); } }
+    function timeAgo(ts) {
+      if (!ts) return '—';
+      const d = typeof ts === 'number' ? ts : Date.parse(ts);
+      const diff = Math.max(0, Date.now() - d);
+      const mins = Math.floor(diff/60000), hrs = Math.floor(mins/60), days = Math.floor(hrs/24);
+      if (mins < 1) return 'now';
+      if (mins < 60) return mins + 'm';
+      if (hrs < 24) return hrs + 'h';
+      return days + 'd';
+    }
+
+    // Auth flow
+    const authView = qs('#authView');
+    const appView = qs('#app');
+    const loginForm = qs('#loginForm');
+    const loginBtn = qs('#loginBtn');
+    const loginSpinner = qs('#loginSpinner');
+    const loginError = qs('#loginError');
+
+    qs('#loginDemo').addEventListener('click', () => {
+      qs('#email').value = 'superadmin@example.com';
+      qs('#password').value = 'password123';
+    });
+
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      loginError.textContent = '';
+      hide(loginSpinner); // ensure reset
+      show(loginSpinner);
+      loginBtn.disabled = true;
+      try {
+        const email = qs('#email').value.trim();
+        const pass = qs('#password').value;
+        await auth.signInWithEmailAndPassword(email, pass);
+      } catch (err) {
+        loginError.textContent = err.message || 'Sign-in failed';
+      } finally {
+        hide(loginSpinner);
+        loginBtn.disabled = false;
+      }
+    });
+
+    qs('#signOutBtn').addEventListener('click', () => auth.signOut());
+
+    let detachFns = [];
+    function detachAll() { detachFns.forEach(fn => { try { fn && fn(); } catch(e){} }); detachFns = []; }
+
+    auth.onAuthStateChanged(async (user) => {
+      if (!user) {
+        detachAll();
+        hide(appView); show(authView);
+        return;
+      }
+      loading(true);
+      try {
+        const snap = await db.ref('/superadmin').get();
+        const sa = snap.val() || {};
+        const allowedEmail = (sa.email || '').toLowerCase();
+        if (user.email.toLowerCase() !== allowedEmail) {
+          await auth.signOut();
+          loginError.textContent = 'This account is not authorized for Super Admin.';
+          return;
+        }
+        hide(authView); show(appView);
+        qs('#adminName').textContent = sa.name || 'Super Admin';
+        qs('#profileName').textContent = sa.name || '—';
+        qs('#profileEmail').textContent = user.email;
+        initAppRealtime();
+      } catch (e) {
+        console.error(e);
+        loginError.textContent = 'Authorization check failed.';
+      } finally {
+        loading(false);
+      }
+    });
+
+    // Navigation
+    const sidebar = qs('#sidebar');
+    qs('#sidebarToggle').addEventListener('click', () => sidebar.classList.toggle('show'));
+    qsa('.menu button[data-section]').forEach(btn => {
+      btn.addEventListener('click', () => showSection(btn.getAttribute('data-section')));
+    });
+    qsa('#section-dashboard .card .btn, .topbar .row .btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const s = btn.getAttribute('data-section');
+        if (s) showSection(s);
+      });
+    });
+    function showSection(id) {
+      qsa('.menu button').forEach(b => b.classList.toggle('active', b.getAttribute('data-section')===id));
+      qsa('.section').forEach(sec => sec.classList.toggle('active', sec.id === 'section-' + id));
+      sidebar.classList.remove('show');
+    }
+
+    // Data caches
+    let cache = {
+      subAdmins: {},
+      districts: {}, // { state: { district: { assignedSubAdminUid } } }
+      orders: {},
+      notifications: {},
+      tickets: {},
+      customersCount: 0,
+      restaurantsApproved: 0,
+      deliveryApproved: 0,
+      deliveryOnline: 0,
+    };
+
+    function initAppRealtime() {
+      // Sub Admins
+      const subAdminsRef = db.ref('/subadmins');
+      subAdminsRef.on('value', s => { cache.subAdmins = s.val() || {}; renderSubAdmins(); renderDistricts(); });
+      detachFns.push(() => subAdminsRef.off());
+
+      // Districts (app-specific structure)
+      const distRef = db.ref('/districts');
+      distRef.on('value', s => { cache.districts = s.val() || {}; renderDistricts(); });
+      detachFns.push(() => distRef.off());
+
+      // Orders
+      const ordersRef = db.ref('/orders');
+      ordersRef.on('value', s => { cache.orders = s.val() || {}; renderDashboard(); renderReports(); renderRecentOrders(); });
+      detachFns.push(() => ordersRef.off());
+
+      // Customers
+      const customersRef = db.ref('/customers');
+      customersRef.on('value', s => { cache.customersCount = s.numChildren(); renderDashboard(); });
+      detachFns.push(() => customersRef.off());
+
+      // Restaurants
+      const restaurantsRef = db.ref('/restaurants');
+      restaurantsRef.on('value', s => {
+        const val = s.val() || {};
+        cache.restaurantsApproved = Object.values(val).filter(r => r && r.approved).length;
+        renderDashboard();
+      });
+      detachFns.push(() => restaurantsRef.off());
+
+      // Delivery Partners
+      const dpRef = db.ref('/deliveryPartners');
+      dpRef.on('value', s => {
+        const val = s.val() || {};
+        cache.deliveryApproved = Object.values(val).filter(d => d && d.approved).length;
+        cache.deliveryOnline = Object.values(val).filter(d => d && d.online).length;
+        renderDashboard();
+      });
+      detachFns.push(() => dpRef.off());
+
+      // Notifications
+      const notifRef = db.ref('/admin/notifications');
+      notifRef.orderByChild('createdAt').limitToLast(100).on('value', s => { cache.notifications = s.val() || {}; renderNotifications(); });
+      detachFns.push(() => notifRef.off());
+
+      // Tickets
+      const ticketsRef = db.ref('/supportTickets');
+      ticketsRef.on('value', s => { cache.tickets = s.val() || {}; renderTickets(); });
+      detachFns.push(() => ticketsRef.off());
+
+      // Wire forms
+      qs('#addSubAdminForm').addEventListener('submit', onAddSubAdmin);
+      qs('#addDistrictForm').addEventListener('submit', onAddDistrict);
+      qs('#notifyForm').addEventListener('submit', onNotify);
+    }
+
+    // Dashboard
+    function renderDashboard() {
+      const activeUsers = (cache.customersCount || 0) + (cache.restaurantsApproved || 0) + (cache.deliveryApproved || 0);
+      const orders = cache.orders || {};
+      const totalOrders = Object.keys(orders).length;
+      const delivered = Object.values(orders).filter(o => (o && (o.status||'').toUpperCase() === 'DELIVERED'));
+      const revenue = delivered.reduce((sum, o) => sum + (Number(o.totalAmount)||0), 0);
+      qs('#statActiveUsers').textContent = String(activeUsers);
+      qs('#statOrders').textContent = String(totalOrders);
+      qs('#statRevenue').textContent = fmtCurrency(revenue);
+      qs('#statOnlineDelivery').textContent = String(cache.deliveryOnline || 0);
+    }
+
+    function renderRecentOrders() {
+      const tbody = qs('#recentOrdersTable tbody');
+      tbody.innerHTML = '';
+      const arr = Object.entries(cache.orders || {}).map(([id, o]) => ({ id, ...o })).sort((a,b) => (b.createdAt||0) - (a.createdAt||0)).slice(0, 8);
+      for (const o of arr) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><span class="kbd">${o.id || ''}</span></td>
+          <td>${o.district || '—'}</td>
+          <td>${fmtCurrency(Number(o.totalAmount)||0)}</td>
+          <td><span class="pill ${pillByStatus(o.status)}">${(o.status||'').replace(/_/g,' ')||'—'}</span></td>
+          <td>${timeAgo(o.createdAt)}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    function pillByStatus(status) {
+      const s = (status||'').toUpperCase();
+      if (s === 'DELIVERED') return 'success';
+      if (s === 'CANCELLED') return 'danger';
+      if (s === 'READY' || s === 'OUT_FOR_DELIVERY') return 'warning';
+      return '';
+    }
+
+    // Sub Admins
+    function renderSubAdmins() {
+      const tbody = qs('#subAdminsTable tbody');
+      tbody.innerHTML = '';
+      const list = Object.entries(cache.subAdmins || {}).map(([uid, x]) => ({ uid, ...(x||{}) }));
+      list.sort((a,b) => (a.name||'').localeCompare(b.name||''));
+      for (const sa of list) {
+        const tr = document.createElement('tr');
+        const assignedRestaurants = (sa.assignedRestaurants||[]).length;
+        const assignedDeliveries = (sa.assignedDeliveries||[]).length;
+        tr.innerHTML = `
+          <td>${sa.name || '—'}</td>
+          <td>${sa.email || '—'}</td>
+          <td>${sa.district || '—'}</td>
+          <td>${sa.approved ? '<span class="pill success">Yes</span>' : '<span class="pill danger">No</span>'}</td>
+          <td><span class="muted">R:${assignedRestaurants} · D:${assignedDeliveries}</span></td>
+          <td>
+            <div class="row" style="gap:6px;">
+              <button class="btn ${sa.approved ? 'btn-danger' : 'btn-success'}" data-action="toggle" data-id="${sa.uid}" data-approved="${!!sa.approved}">${sa.approved ? 'Disable' : 'Approve'}</button>
+              <button class="btn btn-outline" data-action="delete" data-id="${sa.uid}">Delete</button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      }
+      tbody.querySelectorAll('[data-action="toggle"]').forEach(btn => btn.addEventListener('click', () => onToggleSubAdmin(btn.dataset.id, btn.dataset.approved === 'true')));
+      tbody.querySelectorAll('[data-action="delete"]').forEach(btn => btn.addEventListener('click', () => onDeleteSubAdmin(btn.dataset.id)));
+    }
+
+    async function onAddSubAdmin(e) {
+      e.preventDefault();
+      const name = qs('#saName').value.trim();
+      const email = qs('#saEmail').value.trim();
+      const district = qs('#saDistrict').value.trim();
+      if (!name || !email || !district) { toast('Fill all fields'); return; }
+      qs('#addSaSpinner').classList.remove('hidden');
+      try {
+        const uid = db.ref().child('subadmins').push().key;
+        const now = Date.now();
+        const data = { name, email, district, approved: false, assignedRestaurants: [], assignedDeliveries: [], createdAt: now, updatedAt: now };
+        await db.ref(`/subadmins/${uid}`).set(data);
+        toast('Sub admin added');
+        e.target.reset();
+      } catch (err) {
+        console.error(err); toast('Failed to add sub admin');
+      } finally {
+        qs('#addSaSpinner').classList.add('hidden');
+      }
+    }
+
+    async function onToggleSubAdmin(uid, approved) {
+      try {
+        await db.ref(`/subadmins/${uid}/approved`).set(!approved);
+        await db.ref(`/subadmins/${uid}/updatedAt`).set(Date.now());
+        toast(!approved ? 'Approved' : 'Disabled');
+      } catch (e) { console.error(e); toast('Update failed'); }
+    }
+
+    async function onDeleteSubAdmin(uid) {
+      if (!confirm('Delete this sub admin record?')) return;
+      try { await db.ref(`/subadmins/${uid}`).remove(); toast('Deleted'); } catch(e){ console.error(e); toast('Delete failed'); }
+    }
+
+    // Districts
+    function renderDistricts() {
+      const tbody = qs('#districtsTable tbody');
+      tbody.innerHTML = '';
+      const states = cache.districts || {};
+      const subAdmins = Object.entries(cache.subAdmins || {}).map(([uid, s]) => ({ uid, name: s.name || s.email || uid }));
+      for (const [state, districts] of Object.entries(states)) {
+        for (const [district, meta] of Object.entries(districts || {})) {
+          const tr = document.createElement('tr');
+          const selId = `sel-${state}-${district}`.replace(/[^a-zA-Z0-9_-]/g,'_');
+          tr.innerHTML = `
+            <td>${state}</td>
+            <td>${district}</td>
+            <td>${meta.assignedSubAdminUid ? (cache.subAdmins[meta.assignedSubAdminUid]?.name || cache.subAdmins[meta.assignedSubAdminUid]?.email || meta.assignedSubAdminUid) : '<span class="muted">Unassigned</span>'}</td>
+            <td>
+              <div class="row" style="gap:6px; align-items:center;">
+                <select id="${selId}" class="input">
+                  <option value="">— Select —</option>
+                  ${subAdmins.map(sa => `<option value="${sa.uid}" ${meta.assignedSubAdminUid===sa.uid?'selected':''}>${sa.name}</option>`).join('')}
+                </select>
+                <button class="btn btn-primary" data-assign state="${state}" district="${district}" sel="${selId}">Assign</button>
+              </div>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        }
+      }
+      tbody.querySelectorAll('[data-assign]').forEach(btn => btn.addEventListener('click', async () => {
+        const state = btn.getAttribute('state');
+        const district = btn.getAttribute('district');
+        const sel = document.getElementById(btn.getAttribute('sel'));
+        const uid = sel.value;
+        try {
+          await db.ref(`/districts/${state}/${district}/assignedSubAdminUid`).set(uid || null);
+          toast('Assigned');
+        } catch(e) { console.error(e); toast('Assignment failed'); }
+      }));
+    }
+
+    async function onAddDistrict(e) {
+      e.preventDefault();
+      const state = qs('#stateName').value.trim();
+      const district = qs('#districtName').value.trim();
+      if (!state || !district) { toast('Fill both state and district'); return; }
+      try {
+        await db.ref(`/districts/${state}/${district}`).update({ assignedSubAdminUid: null, updatedAt: Date.now() });
+        toast('District added');
+        e.target.reset();
+      } catch(e) { console.error(e); toast('Add failed'); }
+    }
+
+    // Reports
+    function renderReports() {
+      const tbody = qs('#reportsTable tbody');
+      tbody.innerHTML = '';
+      const orders = Object.entries(cache.orders || {}).map(([id, o]) => ({ id, ...(o||{}) }));
+      const grouped = {};
+      for (const o of orders) {
+        const state = o.state || '—';
+        const district = o.district || '—';
+        const key = state + '||' + district;
+        if (!grouped[key]) grouped[key] = { state, district, orders: 0, delivered: 0, total: 0 };
+        grouped[key].orders += 1;
+        if ((o.status||'').toUpperCase() === 'DELIVERED') {
+          grouped[key].delivered += 1;
+          grouped[key].total += Number(o.totalAmount) || 0;
+        }
+      }
+      const rows = Object.values(grouped).sort((a,b) => b.total - a.total);
+      for (const r of rows) {
+        const avg = r.delivered ? (r.total / r.delivered) : 0;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${r.state}</td><td>${r.district}</td><td>${r.orders}</td><td>${r.delivered}</td><td>${fmtCurrency(r.total)}</td><td>${fmtCurrency(avg)}</td>`;
+        tbody.appendChild(tr);
+      }
+    }
+
+    // Tickets (Escalated)
+    function renderTickets() {
+      const tbody = qs('#ticketsTable tbody');
+      tbody.innerHTML = '';
+      const list = Object.entries(cache.tickets || {}).map(([id, t]) => ({ id, ...(t||{}) }));
+      const escalated = list.filter(t => (String(t.status||'').toLowerCase().includes('escalat')) || (String(t.handledBy||'').toLowerCase().includes('superadmin')));
+      escalated.sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+      for (const t of escalated) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><span class="kbd">${t.id}</span></td>
+          <td>${t.customerUid || '—'}</td>
+          <td><span class="pill ${t.status==='resolved'?'success':(String(t.status||'').toLowerCase().includes('progress')?'warning':'danger')}">${t.status || '—'}</span></td>
+          <td>${timeAgo(t.createdAt)}</td>
+          <td>${t.handledBy || '—'}</td>
+          <td>
+            <div class="row" style="gap:6px;">
+              <button class="btn btn-warning" data-act="inprogress" data-id="${t.id}">In-Progress</button>
+              <button class="btn btn-success" data-act="resolved" data-id="${t.id}">Resolve</button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      }
+      tbody.querySelectorAll('[data-act]').forEach(btn => btn.addEventListener('click', () => onTicketUpdate(btn.dataset.id, btn.getAttribute('data-act'))));
+    }
+
+    async function onTicketUpdate(id, act) {
+      const updates = { updatedAt: Date.now(), handledBy: 'superadmin' };
+      if (act === 'inprogress') updates.status = 'in-progress';
+      if (act === 'resolved') updates.status = 'resolved';
+      try { await db.ref(`/supportTickets/${id}`).update(updates); toast('Ticket updated'); } catch(e){ console.error(e); toast('Update failed'); }
+    }
+
+    // Notifications
+    function renderNotifications() {
+      const tbody = qs('#notificationsTable tbody');
+      tbody.innerHTML = '';
+      const list = Object.entries(cache.notifications || {}).map(([id, n]) => ({ id, ...(n||{}) }));
+      list.sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+      for (const n of list) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${timeAgo(n.createdAt)}</td><td>${n.title || '—'}</td><td>${n.message || '—'}</td>`;
+        tbody.appendChild(tr);
+      }
+    }
+
+    async function onNotify(e) {
+      e.preventDefault();
+      const title = qs('#notifyTitle').value.trim();
+      const message = qs('#notifyMessage').value.trim();
+      if (!title || !message) { toast('Fill title and message'); return; }
+      qs('#notifySpinner').classList.remove('hidden');
+      try {
+        const id = db.ref().child('admin/notifications').push().key;
+        await db.ref(`/admin/notifications/${id}`).set({ title, message, createdAt: Date.now() });
+        e.target.reset();
+        toast('Notification sent');
+      } catch(e) { console.error(e); toast('Send failed'); }
+      finally { qs('#notifySpinner').classList.add('hidden'); }
+    }
+
+    // Global search (simple client-side filter demo for tables)
+    qs('#globalSearch').addEventListener('input', (e) => {
+      const v = e.target.value.toLowerCase();
+      qsa('table tbody').forEach(tb => {
+        Array.from(tb.rows).forEach(r => {
+          const showRow = r.textContent.toLowerCase().includes(v);
+          r.style.display = showRow ? '' : 'none';
+        });
+      });
+    });
+  </script>
+</body>
+</html>
